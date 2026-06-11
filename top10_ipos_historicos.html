@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Las 10 mayores IPOs de la historia</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: #f5f4f0;
+    color: #1a1a18;
+    min-height: 100vh;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 2.5rem 1rem;
+  }
+
+  .card {
+    background: #ffffff;
+    border-radius: 16px;
+    border: 0.5px solid rgba(0,0,0,0.08);
+    padding: 2rem 2.25rem 2rem;
+    width: 100%;
+    max-width: 760px;
+  }
+
+  .header { margin-bottom: 1.75rem; }
+
+  .eyebrow {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #888780;
+    margin-bottom: 0.4rem;
+  }
+
+  h1 {
+    font-size: 22px;
+    font-weight: 500;
+    color: #1a1a18;
+    line-height: 1.3;
+  }
+
+  .controls {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 1.4rem;
+    align-items: center;
+  }
+
+  .ctrl-label {
+    font-size: 12px;
+    color: #888780;
+    margin-right: 2px;
+  }
+
+  .btn {
+    padding: 5px 13px;
+    font-size: 12px;
+    font-family: inherit;
+    border-radius: 8px;
+    border: 0.5px solid rgba(0,0,0,0.18);
+    background: transparent;
+    color: #888780;
+    cursor: pointer;
+    transition: background 0.12s, color 0.12s;
+  }
+
+  .btn.active {
+    background: #1a1a18;
+    color: #f5f4f0;
+    border-color: #1a1a18;
+  }
+
+  .btn:hover:not(.active) {
+    background: rgba(0,0,0,0.05);
+    color: #1a1a18;
+  }
+
+  .legend {
+    display: flex;
+    gap: 18px;
+    flex-wrap: wrap;
+    font-size: 12px;
+    color: #888780;
+    margin-bottom: 1.25rem;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .legend-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+
+  .chart-wrap {
+    position: relative;
+    width: 100%;
+    height: 460px;
+  }
+
+  #tooltip {
+    position: absolute;
+    pointer-events: none;
+    background: #ffffff;
+    border: 0.5px solid rgba(0,0,0,0.14);
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 12.5px;
+    color: #1a1a18;
+    min-width: 200px;
+    display: none;
+    z-index: 20;
+  }
+
+  .tt-title {
+    font-size: 13.5px;
+    font-weight: 500;
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .badge {
+    font-size: 10px;
+    font-weight: 500;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: #FAC775;
+    color: #412402;
+  }
+
+  .tt-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 2px 0;
+    color: #888780;
+  }
+
+  .tt-row span:last-child {
+    color: #1a1a18;
+    font-weight: 500;
+  }
+</style>
+</head>
+<body>
+
+<div class="card">
+  <div class="header">
+    <p class="eyebrow">Ranking histórico</p>
+    <h1>Las 10 mayores IPOs de la historia</h1>
+  </div>
+
+  <div class="controls">
+    <span class="ctrl-label">Ordenar por:</span>
+    <button class="btn active" id="btn-amount" onclick="setSort('amount', this)">Monto recaudado</button>
+    <button class="btn" id="btn-year" onclick="setSort('year', this)">Año de IPO</button>
+  </div>
+
+  <div class="legend">
+    <span class="legend-item"><span class="legend-dot" style="background:#EF9F27;"></span>SpaceX (proyectado)</span>
+    <span class="legend-item"><span class="legend-dot" style="background:#378ADD;"></span>Asia / Oceanía</span>
+    <span class="legend-item"><span class="legend-dot" style="background:#1D9E75;"></span>EE.UU.</span>
+    <span class="legend-item"><span class="legend-dot" style="background:#D4537E;"></span>Europa</span>
+  </div>
+
+  <div class="chart-wrap">
+    <canvas id="ipoChart" role="img" aria-label="Gráfico de barras horizontales con las 10 mayores IPOs de la historia. SpaceX lidera con 75.000 millones de dólares proyectados, seguido por Saudi Aramco con 25.600 millones.">SpaceX 75000, Saudi Aramco 25600, Alibaba 21800, SoftBank 21300, NTT DoCoMo 18400, AIA Group 17800, Visa 17900, Enel 16400, Meta 16000, GM 15800.</canvas>
+    <div id="tooltip">
+      <div class="tt-title" id="tt-name"></div>
+      <div class="tt-row"><span>Año</span><span id="tt-year"></span></div>
+      <div class="tt-row"><span>Bolsa</span><span id="tt-exchange"></span></div>
+      <div class="tt-row"><span>Monto</span><span id="tt-amount"></span></div>
+      <div class="tt-row"><span>Región</span><span id="tt-region"></span></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const rawData = [
+  { name:'SpaceX',         year:2026, exchange:'Nasdaq, EE.UU.',        amount:75000, region:'usa',    projected:true  },
+  { name:'Saudi Aramco',   year:2019, exchange:'Tadawul, Arabia Saudita',amount:25600, region:'asia',   projected:false },
+  { name:'Alibaba Group',  year:2014, exchange:'NYSE, EE.UU.',           amount:21800, region:'usa',    projected:false },
+  { name:'SoftBank Corp.', year:2018, exchange:'Tokio, Japón',           amount:21300, region:'asia',   projected:false },
+  { name:'NTT DoCoMo',     year:1998, exchange:'Tokio, Japón',           amount:18400, region:'asia',   projected:false },
+  { name:'AIA Group',      year:2010, exchange:'Hong Kong',              amount:17800, region:'asia',   projected:false },
+  { name:'Visa',           year:2008, exchange:'NYSE, EE.UU.',           amount:17900, region:'usa',    projected:false },
+  { name:'Enel',           year:1999, exchange:'Bolsa italiana',         amount:16400, region:'europa', projected:false },
+  { name:'Meta / Facebook',year:2012, exchange:'Nasdaq, EE.UU.',         amount:16000, region:'usa',    projected:false },
+  { name:'General Motors', year:2010, exchange:'NYSE, EE.UU.',           amount:15800, region:'usa',    projected:false },
+];
+
+const regionColors = { usa:'#1D9E75', asia:'#378ADD', europa:'#D4537E' };
+const regionBorder  = { usa:'#0F6E56', asia:'#185FA5', europa:'#993556' };
+const regionLabel   = { usa:'EE.UU.',  asia:'Asia',    europa:'Europa'  };
+
+let sortMode = 'amount';
+let chart = null;
+
+function setSort(mode, btn) {
+  sortMode = mode;
+  document.querySelectorAll('.btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderChart();
+}
+
+function getSorted() {
+  const d = [...rawData];
+  if (sortMode === 'year') d.sort((a,b) => a.year - b.year);
+  else d.sort((a,b) => b.amount - a.amount);
+  return d;
+}
+
+function fmt(v) {
+  return 'u$s\u00a0' + v.toLocaleString('es-AR') + '\u00a0M';
+}
+
+function renderChart() {
+  const sorted = getSorted();
+
+  const labels   = sorted.map(d => d.name);
+  const amounts  = sorted.map(d => d.amount);
+  const bgColors = sorted.map(d => d.projected ? '#EF9F27' : regionColors[d.region]);
+  const bdColors = sorted.map(d => d.projected ? '#BA7517' : regionBorder[d.region]);
+
+  if (chart) chart.destroy();
+
+  const ctx = document.getElementById('ipoChart').getContext('2d');
+  chart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{
+        data: amounts,
+        backgroundColor: bgColors,
+        borderColor: bdColors,
+        borderWidth: 1.5,
+        borderRadius: 4,
+        borderSkipped: false,
+      }]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true,
+      maintainAspectRatio: false,
+      layout: { padding: { right: 12 } },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          enabled: false,
+          external: function(context) {
+            const tt = document.getElementById('tooltip');
+            if (context.tooltip.opacity === 0) { tt.style.display = 'none'; return; }
+
+            const i = context.tooltip.dataPoints[0].dataIndex;
+            const d = getSorted()[i];
+
+            const nameEl = document.getElementById('tt-name');
+            nameEl.textContent = d.name;
+            if (d.projected) {
+              const badge = document.createElement('span');
+              badge.className = 'badge';
+              badge.textContent = 'estimado';
+              nameEl.appendChild(badge);
+            }
+            document.getElementById('tt-year').textContent     = d.year;
+            document.getElementById('tt-exchange').textContent = d.exchange;
+            document.getElementById('tt-amount').textContent   = fmt(d.amount);
+            document.getElementById('tt-region').textContent   = d.projected ? 'EE.UU.' : regionLabel[d.region];
+
+            const canvasRect = document.getElementById('ipoChart').getBoundingClientRect();
+            const cardRect   = document.querySelector('.card').getBoundingClientRect();
+            const caretX = context.tooltip.caretX;
+            const caretY = context.tooltip.caretY;
+
+            tt.style.display = 'block';
+            const ttW = tt.offsetWidth;
+            const spaceRight = canvasRect.width - caretX;
+            tt.style.left = spaceRight > ttW + 20 ? (caretX + 14) + 'px' : (caretX - ttW - 14) + 'px';
+            tt.style.top  = Math.max(0, caretY - 20) + 'px';
+          }
+        }
+      },
+      scales: {
+        x: {
+          beginAtZero: true,
+          max: 85000,
+          grid: { color: 'rgba(0,0,0,0.06)' },
+          ticks: {
+            color: '#888780',
+            font: { size: 11, family: '-apple-system, BlinkMacSystemFont, sans-serif' },
+            callback: v => v === 0 ? '' : 'u$s ' + (v/1000).toFixed(0) + '.000 M'
+          },
+          border: { display: false }
+        },
+        y: {
+          grid: { display: false },
+          ticks: {
+            color: ctx => getSorted()[ctx.index]?.projected ? '#BA7517' : '#1a1a18',
+            font: ctx => ({
+              size: 13,
+              family: '-apple-system, BlinkMacSystemFont, sans-serif',
+              weight: getSorted()[ctx.index]?.projected ? '500' : '400'
+            }),
+            autoSkip: false
+          },
+          border: { display: false }
+        }
+      },
+      animation: { duration: 400 }
+    }
+  });
+}
+
+renderChart();
+</script>
+</body>
+</html>
